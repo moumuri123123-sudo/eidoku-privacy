@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>英読 - えいどく｜あなたの英検レベルを超えた単語にだけ、日本語のルビ</title>
+    <meta
+      name="description"
+      content="英文を読むとき、あなたの英検レベルを超えた単語にだけ日本語の意味をルビ表示するChrome拡張。クリックで発音記号・音声・熟語も。完全オフライン・無料＋Pro¥500買い切り。"
+    />
+    <meta property="og:title" content="英読 - えいどく" />
+    <meta property="og:description" content="あなたの英検レベルを超えた単語にだけ、日本語の意味をルビ表示。クリックで発音記号・音声も。完全オフラインのChrome拡張。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="eidoku-icon-512.png" />
+    <link rel="icon" href="eidoku-icon-128.png" />
+    <style>
+      :root {
+        --ink: #14141a;
+        --paper: #fdfdf2;
+        --pink: #ff45b5;
+        --lime: #a6f132;
+        --blue: #3b82f6;
+        --shadow: 5px 5px 0 var(--ink);
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { scroll-behavior: smooth; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        line-height: 1.7;
+      }
+      a { color: inherit; }
+
+      .btn {
+        display: inline-block;
+        font-weight: 800;
+        font-size: 16px;
+        border: 3px solid var(--ink);
+        padding: 14px 24px;
+        text-decoration: none;
+        color: var(--ink);
+        background: #fff;
+        box-shadow: var(--shadow);
+        transition: transform 0.08s, box-shadow 0.08s;
+        cursor: pointer;
+      }
+      .btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+      .btn-pink { background: var(--pink); color: #fff; }
+      .btn-lime { background: var(--lime); }
+
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 24px;
+        border-bottom: 4px solid var(--ink);
+        background: #fff;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .logo { display: flex; gap: 10px; align-items: center; font-weight: 900; font-size: 20px; }
+      .logo img { width: 40px; height: 40px; border: 3px solid var(--ink); border-radius: 9px; box-shadow: 3px 3px 0 var(--ink); }
+      nav .links { display: flex; gap: 8px; align-items: center; }
+      nav .links a.txt { font-weight: 700; text-decoration: none; font-size: 14px; padding: 6px 8px; }
+      @media (max-width: 640px) { nav .links a.txt { display: none; } }
+
+      .wrap { max-width: 960px; margin: 0 auto; }
+      .section { padding: 64px 24px; }
+      .section h2 {
+        font-size: clamp(26px, 4.5vw, 40px);
+        font-weight: 900;
+        text-align: center;
+        margin-bottom: 12px;
+      }
+      .section h2 .mark { box-shadow: inset 0 -16px 0 var(--lime); }
+      .section p.lead { text-align: center; font-weight: 600; margin-bottom: 40px; color: #444; }
+
+      /* ruby demo */
+      ruby { ruby-align: center; }
+      ruby rt { font-size: 0.62em; color: var(--pink); font-weight: 800; letter-spacing: -0.02em; }
+
+      /* hero */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 80px 24px 96px;
+        text-align: center;
+        background:
+          radial-gradient(circle at 18% 22%, rgba(255,69,181,0.30), transparent 42%),
+          radial-gradient(circle at 82% 30%, rgba(166,241,50,0.30), transparent 42%),
+          var(--ink);
+        color: #fff;
+        border-bottom: 4px solid var(--ink);
+      }
+      .hero h1 { font-size: clamp(34px, 7vw, 64px); font-weight: 900; line-height: 1.2; margin-bottom: 18px; }
+      .hero h1 .hl { color: var(--lime); }
+      .hero .sub { font-size: clamp(16px, 2.4vw, 20px); font-weight: 600; color: #e8e8ef; max-width: 620px; margin: 0 auto 30px; }
+      .hero .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+      .float {
+        position: absolute; width: 58px; height: 58px; border: 3px solid #fff;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; font-weight: 900; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+        opacity: 0.9;
+      }
+      .f1 { background: var(--pink); color: #fff; top: 16%; left: 8%; animation: bob 5s ease-in-out infinite; }
+      .f2 { background: var(--lime); color: var(--ink); top: 60%; left: 12%; animation: bob 6s ease-in-out infinite; }
+      .f3 { background: var(--blue); color: #fff; top: 20%; right: 9%; animation: bob 5.5s ease-in-out infinite; }
+      .f4 { background: #fff; color: var(--ink); top: 64%; right: 8%; animation: bob 6.5s ease-in-out infinite; }
+      @media (max-width: 720px) { .float { display: none; } }
+      @keyframes bob { 0%,100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-18px) rotate(5deg); } }
+
+      /* demo card */
+      .demo-card {
+        background: #fff; border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
+        max-width: 660px; margin: 36px auto 0; padding: 26px 28px; text-align: left;
+        font-size: clamp(17px, 2.6vw, 22px); line-height: 2.6; color: var(--ink); border-radius: 6px;
+      }
+      .demo-card .tag {
+        display: inline-block; font-size: 12px; font-weight: 800; background: var(--ink); color: #fff;
+        padding: 3px 10px; border-radius: 999px; margin-bottom: 14px; line-height: 1.4;
+      }
+
+      /* feature grid */
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; }
+      .card {
+        background: #fff; border: 3px solid var(--ink); box-shadow: var(--shadow);
+        padding: 24px; border-radius: 8px;
+      }
+      .card .ico { font-size: 30px; margin-bottom: 10px; }
+      .card h3 { font-size: 19px; font-weight: 900; margin-bottom: 8px; }
+      .card p { font-size: 15px; color: #333; }
+
+      /* pro */
+      .pro { background: var(--ink); color: #fff; }
+      .pro h2 { color: #fff; }
+      .pro .lead { color: #cfcfe0; }
+      .pro .grid .card { background: #1e1e27; border-color: #fff; box-shadow: 5px 5px 0 var(--pink); color: #fff; }
+      .pro .grid .card h3 { color: var(--lime); }
+      .pro .grid .card p { color: #d6d6e0; }
+      .price {
+        max-width: 520px; margin: 40px auto 0; background: var(--lime); color: var(--ink);
+        border: 4px solid #fff; box-shadow: 8px 8px 0 var(--pink); border-radius: 10px;
+        padding: 28px; text-align: center;
+      }
+      .price .amt { font-size: 46px; font-weight: 900; line-height: 1.1; }
+      .price .amt small { font-size: 18px; font-weight: 800; }
+      .price .note { font-weight: 700; margin-top: 4px; }
+      .price .give { margin-top: 14px; font-size: 14px; font-weight: 700; background: var(--ink); color: #fff; display: inline-block; padding: 6px 14px; border-radius: 999px; }
+
+      /* steps */
+      .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 20px; counter-reset: s; }
+      .step { background:#fff; border:3px solid var(--ink); border-radius:8px; padding:22px; box-shadow: var(--shadow); position: relative; }
+      .step::before {
+        counter-increment: s; content: counter(s);
+        position:absolute; top:-16px; left:-16px; width:38px; height:38px; background: var(--pink); color:#fff;
+        border:3px solid var(--ink); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900;
+      }
+      .step h3 { font-size:17px; font-weight:900; margin-bottom:6px; }
+      .step p { font-size:14px; color:#333; }
+
+      footer { background: var(--ink); color: #fff; padding: 44px 24px; text-align: center; font-size: 14px; border-top: 4px solid var(--lime); }
+      footer .flinks a { color: var(--lime); font-weight: 800; margin: 0 12px; text-decoration: none; }
+      footer .attr { margin-top: 18px; color: #9a9aa8; font-size: 12px; line-height: 1.9; max-width: 720px; margin-left:auto; margin-right:auto; }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+        html { scroll-behavior: auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <span class="logo"><img src="eidoku-icon-128.png" alt="英読アイコン" />英読</span>
+      <span class="links">
+        <a class="txt" href="#features">機能</a>
+        <a class="txt" href="#pro">Pro</a>
+        <a class="txt" href="#how">使い方</a>
+        <!-- 公開後、Chromeウェブストアの掲載URLに差し替える -->
+        <a class="btn btn-pink" href="#install">追加する</a>
+      </span>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="float f1">A</div>
+      <div class="float f2">英</div>
+      <div class="float f3">b</div>
+      <div class="float f4">読</div>
+      <div class="wrap">
+        <h1>知らない単語にだけ、<br /><span class="hl">日本語のルビ。</span></h1>
+        <p class="sub">
+          英文を読むとき、あなたの英検レベルを<strong>超えた単語だけ</strong>に意味を表示。
+          知っている単語はそのまま、つまずく単語だけそっと助ける「適応型」の英語リーダーです。
+        </p>
+        <div class="cta">
+          <!-- 公開後、Chromeウェブストアの掲載URLに差し替える -->
+          <a class="btn btn-pink" id="install" href="#install">Chromeに追加（無料）</a>
+          <a class="btn btn-lime" href="#pro">Proを見る ↓</a>
+        </div>
+
+        <div class="demo-card">
+          <span class="tag">英検2級の人が読むと…</span><br />
+          The government will <ruby>implement<rt>実施する</rt></ruby> a new
+          <ruby>policy<rt>方針</rt></ruby> to <ruby>significantly<rt>大幅に</rt></ruby>
+          reduce carbon <ruby>emissions<rt>排出</rt></ruby> by 2030.
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <h2><span class="mark">何をしてくれる？</span></h2>
+        <p class="lead">単なるホバー辞書じゃない。あなたのレベルに合わせて「出しすぎない」のが英読。</p>
+        <div class="grid">
+          <div class="card">
+            <div class="ico">🎚️</div>
+            <h3>レベル適応</h3>
+            <p>英検3級〜1級の難易度（CEFR-J準拠）で判定。自分のレベル以下の単語にはルビを出さないので、画面がうるさくなりません。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🔖</div>
+            <h3>単語の上にルビ</h3>
+            <p>難しい単語の上に短い日本語の意味を表示。レイアウトを崩さないルビ方式で、どんなサイトでもそのまま読めます。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🔊</div>
+            <h3>クリックで詳細</h3>
+            <p>単語をクリックすると、発音記号（IPA）と詳しい意味をポップアップ表示。Proなら🔊ボタンで発音も聞けます。</p>
+          </div>
+          <div class="card">
+            <div class="ico">🔒</div>
+            <h3>完全オフライン</h3>
+            <p>辞書も難易度データも拡張内に同梱。あなたの閲覧内容を外部に送りません。個人情報の収集・送信は一切なし。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="section" id="how" style="background:#fff;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);">
+      <div class="wrap">
+        <h2><span class="mark">使い方は3ステップ</span></h2>
+        <p class="lead">設定不要。入れたその場から効きます。</p>
+        <div class="steps">
+          <div class="step">
+            <h3>追加する</h3>
+            <p>Chromeウェブストアから「英読」を追加するだけ。</p>
+          </div>
+          <div class="step">
+            <h3>英語ページを開く</h3>
+            <p>ニュース・論文・ブログ…どんな英文サイトでも自動でルビが付きます。</p>
+          </div>
+          <div class="step">
+            <h3>クリックで深掘り</h3>
+            <p>気になる単語はクリック。発音記号・意味・音声で確認できます。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRO -->
+    <section class="section pro" id="pro">
+      <div class="wrap">
+        <h2>Pro — <span style="box-shadow: inset 0 -16px 0 var(--pink);">あなた専用</span>に調整</h2>
+        <p class="lead">無料版でも毎日使えます。もっと自分にフィットさせたいならPro。</p>
+        <div class="grid">
+          <div class="card">
+            <h3>英検級にぴったり調整</h3>
+            <p>自分の英検級を選ぶと、その基準で「難しい単語」を判定。無料版の固定基準より自分仕様に。</p>
+          </div>
+          <div class="card">
+            <h3>全単語に意味表示</h3>
+            <p>レベルを無視して、意味のある全単語にルビ。多読のとっかかりや初級者の総ざらいに。</p>
+          </div>
+          <div class="card">
+            <h3>熟語パネル</h3>
+            <p>本文中の熟語・イディオムに下線を引き、まとめて一覧表示。単語だけでは拾えない意味を補強。</p>
+          </div>
+          <div class="card">
+            <h3>🔊 発音を聞く</h3>
+            <p>クリックポップアップから米音で発音再生。ブラウザ内蔵音声を使うので追加通信なし。</p>
+          </div>
+          <div class="card">
+            <h3>学習者向けの自然な訳</h3>
+            <p>硬い辞書語義ではなく、日本人学習者向けに整えた約7,000語の自然な日本語訳を収録。</p>
+          </div>
+          <div class="card">
+            <h3>ずっと使える買い切り</h3>
+            <p>サブスクではありません。一度買えば追加費用なし。月額の心配は不要です。</p>
+          </div>
+        </div>
+
+        <div class="price">
+          <div class="amt">¥500 <small>買い切り</small></div>
+          <div class="note">一度の支払いでProがずっと使えます</div>
+          <div class="give">🎉 公開記念：最初の7日間はProを無料開放</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="section" style="text-align:center;">
+      <div class="wrap">
+        <h2><span class="mark">今日から英語が読みやすく</span></h2>
+        <p class="lead">無料で始めて、気に入ったらProへ。</p>
+        <!-- 公開後、Chromeウェブストアの掲載URLに差し替える -->
+        <a class="btn btn-pink" href="#install" style="font-size:18px;padding:16px 32px;">Chromeに追加（無料）</a>
+      </div>
+    </section>
+
+    <footer>
+      <div class="logo" style="justify-content:center;color:#fff;margin-bottom:14px;">
+        <img src="eidoku-icon-128.png" alt="英読アイコン" />英読 - えいどく
+      </div>
+      <div class="flinks">
+        <a href="privacy-policy.html">プライバシーポリシー</a>
+        <a href="tokushoho.html">特定商取引法に基づく表記</a>
+        <!-- 公開後、Chromeウェブストアの掲載URLに差し替える -->
+        <a href="#install">Chromeウェブストア</a>
+      </div>
+      <p class="attr">
+        英和辞書: EJDict（パブリックドメイン）／
+        単語の難易度: CEFR-J Wordlist Version 1.6 © 投野由紀夫 ほか（出典明記のうえ使用）／
+        活用・見出し語化: AGID／
+        発音記号: ipa-dict（MITライセンス・CMUdict由来）<br />
+        © 2026 英読. このページは拡張機能の紹介ページです。
+      </p>
+    </footer>
+  </body>
+</html>
